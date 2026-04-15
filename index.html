@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0d0d14">
+<title>3D Print Calculator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+body{font-family:'Segoe UI',sans-serif;background:#0d0d14;color:#e0e0e0;min-height:100vh;padding-bottom:90px;overflow-x:hidden;}
+
+header{background:linear-gradient(135deg,#12122a,#1a1a3e);padding:13px 16px;border-bottom:2px solid #ff6b2b;position:sticky;top:0;z-index:100;display:flex;align-items:center;justify-content:space-between;}
+header h1{font-size:15px;font-weight:800;color:#fff;}
+header p{font-size:10px;color:#555;margin-top:1px;}
+.hamburger{width:36px;height:36px;background:#1e1e35;border:1px solid #2a2a50;border-radius:10px;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;cursor:pointer;flex-shrink:0;}
+.hamburger span{width:16px;height:2px;background:#ff6b2b;border-radius:2px;}
+
+/* FLOATING BAR */
+.float-bar{
+  position:fixed;bottom:0;left:0;right:0;z-index:150;
+  background:#0d0d1a;border-top:1px solid #ff6b2b44;
+  display:flex;justify-content:space-around;align-items:center;
+  padding:8px 10px 10px;
+  backdrop-filter:blur(10px);
+}
+.float-item{text-align:center;flex:1;}
+.float-label{font-size:9px;color:#555;text-transform:uppercase;letter-spacing:0.8px;margin-bottom:2px;}
+.float-val{font-size:16px;font-weight:900;}
+.float-val.blue{color:#64b5f6;}
+.float-val.green{color:#66bb6a;}
+.float-val.purple{color:#ce93d8;}
+.float-divider{width:1px;height:32px;background:#1e1e35;}
+
+/* DRAWER */
+.drawer-overlay{position:fixed;inset:0;background:#000000aa;z-index:200;opacity:0;pointer-events:none;transition:opacity 0.25s;}
+.drawer-overlay.open{opacity:1;pointer-events:all;}
+.drawer{position:fixed;top:0;right:-300px;width:280px;height:100vh;background:#12122a;border-left:2px solid #ff6b2b;z-index:300;transition:right 0.25s ease;overflow-y:auto;padding-bottom:40px;}
+.drawer.open{right:0;}
+.drawer-header{padding:14px 16px;border-bottom:1px solid #1e1e35;display:flex;justify-content:space-between;align-items:center;}
+.drawer-header h2{font-size:12px;font-weight:700;color:#ff6b2b;letter-spacing:1px;text-transform:uppercase;}
+.drawer-close{width:28px;height:28px;background:#1e1e35;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:15px;color:#aaa;}
+.drawer-section{padding:12px 14px 0;}
+.drawer-sec-label{font-size:10px;color:#ff6b2b;font-weight:700;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;}
+.d-row{background:#0d0d1a;border:1px solid #1e1e35;border-radius:10px;padding:9px 12px;margin-bottom:7px;}
+.d-row-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:5px;}
+.d-label{font-size:12px;color:#888;}
+.d-right{display:flex;align-items:baseline;gap:3px;}
+.d-input{background:transparent;border:none;outline:none;font-size:17px;font-weight:800;color:#fff;width:60px;text-align:right;font-family:'Segoe UI',sans-serif;-moz-appearance:textfield;}
+.d-input::-webkit-outer-spin-button,.d-input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.d-unit{font-size:10px;color:#555;}
+.d-note{font-size:10px;color:#444;margin-top:3px;}
+.fixed-note{font-size:10px;color:#444;padding:7px 10px;background:#0d0d1a;border-radius:8px;margin-bottom:8px;border:1px solid #1e1e35;line-height:1.5;}
+
+.container{max-width:480px;margin:0 auto;padding:12px 12px;}
+
+.sec{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ff6b2b;margin:16px 0 7px;display:flex;align-items:center;gap:8px;}
+.sec::after{content:'';flex:1;height:1px;background:#1e1e35;}
+
+/* INPUT ROW */
+.row{background:#14142a;border:1px solid #1e1e35;border-radius:12px;padding:10px 12px;margin-bottom:6px;}
+.row-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;}
+.row-label{font-size:13px;color:#aaa;}
+.row-val-wrap{display:flex;align-items:baseline;gap:3px;}
+.sym{font-size:15px;color:#777;font-weight:700;}
+.val-input{background:transparent;border:none;outline:none;font-size:22px;font-weight:800;color:#fff;width:75px;text-align:right;font-family:'Segoe UI',sans-serif;-moz-appearance:textfield;}
+.val-input::-webkit-outer-spin-button,.val-input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.val-input:focus{color:#ffd54f;}
+.val-unit{font-size:11px;color:#555;}
+
+/* CUBES */
+.cube-wrap{display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px;}
+.cube{background:#1a1a30;border:1px solid #2a2a45;border-radius:8px;padding:5px 10px;font-size:12px;font-weight:700;color:#777;cursor:pointer;transition:all 0.12s;white-space:nowrap;}
+.cube.active{background:#ff6b2b22;border-color:#ff6b2b;color:#ff6b2b;}
+.cube:active{transform:scale(0.95);}
+
+/* Show more/less toggle */
+.more-btn{background:none;border:1px solid #2a2a45;border-radius:6px;color:#555;font-size:10px;font-weight:600;padding:3px 8px;cursor:pointer;margin-left:4px;vertical-align:middle;white-space:nowrap;}
+.more-btn:active{transform:scale(0.95);}
+.extra-cubes{display:none;}
+.extra-cubes.open{display:contents;}
+
+/* Slider row with min/max labels */
+.slider-row{display:flex;align-items:center;gap:6px;margin-top:2px;}
+.slider-num{font-size:10px;color:#444;font-weight:600;white-space:nowrap;flex-shrink:0;}
+input[type=range]{flex:1;height:4px;accent-color:#ff6b2b;cursor:pointer;border-radius:99px;}
+
+/* SUMMARY TABLE */
+.summary-table{background:#0f0f1e;border:1px solid #1e1e35;border-radius:14px;overflow:hidden;margin:8px 0;}
+.st-row{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:1px solid #1a1a2e;}
+.st-row:last-child{border-bottom:none;}
+.st-row.highlight{background:#1a0d05;border-bottom:1px solid #ff6b2b33;}
+.st-label{font-size:12px;color:#888;}
+.st-val{font-size:16px;font-weight:800;color:#ff6b2b;}
+.st-val.white{color:#ccc;}
+.st-val.blue{color:#64b5f6;}
+.st-val.green{color:#66bb6a;}
+.st-val.purple{color:#ce93d8;}
+
+/* MARGIN BOX */
+.margin-box{background:#12122a;border:1px solid #1e1e35;border-radius:14px;padding:14px;margin-top:6px;}
+.margin-title{font-size:10px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;color:#ff6b2b;margin-bottom:10px;}
+.margin-big{display:flex;align-items:center;justify-content:space-between;background:#0d0d1a;border-radius:10px;padding:9px 14px;margin-bottom:10px;border:1px solid #ff6b2b55;}
+.margin-big label{font-size:12px;color:#888;}
+.margin-input{background:transparent;border:none;outline:none;font-size:28px;font-weight:900;color:#ff6b2b;width:100px;text-align:right;font-family:'Segoe UI',sans-serif;-moz-appearance:textfield;}
+.margin-input::-webkit-outer-spin-button,.margin-input::-webkit-inner-spin-button{-webkit-appearance:none;}
+.pct{font-size:18px;color:#ff6b2b88;font-weight:700;}
+
+/* SUM BOXES */
+.sum-box{border-radius:12px;padding:12px 16px;margin:7px 0;display:flex;justify-content:space-between;align-items:center;}
+.sum-box.orange{background:#1a0d05;border:2px solid #ff6b2b;}
+.sb-label{font-size:12px;font-weight:700;}
+.sb-label.orange{color:#ff6b2b;}
+.sb-sub{font-size:10px;color:#444;margin-top:2px;}
+.sb-val{font-size:26px;font-weight:900;}
+.sb-val.orange{color:#ff6b2b;}
+
+.sell-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:10px;}
+.sell-box{background:#0d0d1a;border-radius:10px;padding:12px 10px;text-align:center;border:1px solid #1e1e35;}
+.sell-box.hl{border-color:#ff6b2b;background:#1e0d05;}
+.sbl{font-size:10px;color:#555;text-transform:uppercase;letter-spacing:0.5px;margin-bottom:4px;}
+.sbv{font-size:20px;font-weight:900;}
+.sell-box.hl .sbv{color:#ff6b2b;}
+.sbv.g{color:#4caf50;}
+.sbv.b{color:#64b5f6;}
+</style>
+</head>
+<body>
+
+<div class="drawer-overlay" id="overlay" onclick="closeDrawer()"></div>
+<div class="drawer" id="drawer">
+  <div class="drawer-header">
+    <h2>⚙️ Fixed Settings</h2>
+    <div class="drawer-close" onclick="closeDrawer()">✕</div>
+  </div>
+  <div class="drawer-section">
+    <div class="drawer-sec-label">⚡ Electricity</div>
+    <div class="d-row">
+      <div class="d-row-top"><span class="d-label">Printer Wattage</span><div class="d-right"><input class="d-input" id="d_watt" type="number" inputmode="decimal" value="120" oninput="calc()"><span class="d-unit">W</span></div></div>
+      <input type="range" min="50" max="500" step="10" value="120" oninput="document.getElementById('d_watt').value=this.value;calc()">
+    </div>
+    <div class="d-row">
+      <div class="d-row-top"><span class="d-label">Electricity Rate</span><div class="d-right"><span class="d-unit">₹</span><input class="d-input" id="d_elecRate" type="number" inputmode="decimal" value="8" oninput="calc()"><span class="d-unit">/kWh</span></div></div>
+      <input type="range" min="1" max="20" step="0.5" value="8" oninput="document.getElementById('d_elecRate').value=this.value;calc()">
+    </div>
+  </div>
+  <div class="drawer-section" style="margin-top:10px;">
+    <div class="drawer-sec-label">⚙️ Machine & Buffer</div>
+    <div class="fixed-note">Machine Wear = (Material ÷ 7.5) + (Print Time × 16)<br>Fixed formula — auto calculated</div>
+    <div class="d-row">
+      <div class="d-row-top"><span class="d-label">Buffer %</span><div class="d-right"><input class="d-input" id="d_buffer" type="number" inputmode="decimal" value="15" oninput="calc()"><span class="d-unit">%</span></div></div>
+      <input type="range" min="0" max="50" step="1" value="15" oninput="document.getElementById('d_buffer').value=this.value;calc()">
+      <div class="d-note">Covers wastage, failed prints, misc</div>
+    </div>
+  </div>
+</div>
+
+<header>
+  <div><h1>🖨️ 3D Print Calculator</h1><p>Tap cubes or type to change values</p></div>
+  <div class="hamburger" onclick="openDrawer()"><span></span><span></span><span></span></div>
+</header>
+
+<div class="container">
+
+  <!-- MATERIAL -->
+  <div class="sec">🧵 Material</div>
+  <div class="row">
+    <div class="row-head">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="row-label">Filament Used</span>
+        <button class="more-btn" onclick="toggleMore('grams',this)">+ more</button>
+      </span>
+      <div class="row-val-wrap"><input class="val-input" id="v_grams" type="number" inputmode="decimal" value="100" oninput="syncSlider('grams');calc()"><span class="val-unit">g</span></div>
+    </div>
+    <div class="cube-wrap" id="cubes_grams">
+      <div class="cube" onclick="setVal('grams',10)">10g</div>
+      <div class="cube" onclick="setVal('grams',30)">30g</div>
+      <div class="cube" onclick="setVal('grams',50)">50g</div>
+      <div class="cube active" onclick="setVal('grams',100)">100g</div>
+      <div class="cube" onclick="setVal('grams',150)">150g</div>
+      <div class="cube" onclick="setVal('grams',200)">200g</div>
+      <div class="cube" onclick="setVal('grams',300)">300g</div>
+      <span class="extra-cubes" id="extra_grams">
+        <div class="cube" onclick="setVal('grams',350)">350g</div>
+        <div class="cube" onclick="setVal('grams',400)">400g</div>
+        <div class="cube" onclick="setVal('grams',450)">450g</div>
+        <div class="cube" onclick="setVal('grams',500)">500g</div>
+      </span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">1g</span>
+      <input type="range" id="s_grams" min="1" max="500" value="100" oninput="syncInput('grams');calc()">
+      <span class="slider-num">500g</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="row-head">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="row-label">Price / kg</span>
+        <button class="more-btn" onclick="toggleMore('spoolPrice',this)">+ more</button>
+      </span>
+      <div class="row-val-wrap"><span class="sym">₹</span><input class="val-input" id="v_spoolPrice" type="number" inputmode="decimal" value="1000" oninput="syncSlider('spoolPrice');calc()"></div>
+    </div>
+    <div class="cube-wrap" id="cubes_spoolPrice">
+      <div class="cube" onclick="setVal('spoolPrice',700)">₹700</div>
+      <div class="cube active" onclick="setVal('spoolPrice',1000)">₹1000</div>
+      <div class="cube" onclick="setVal('spoolPrice',1500)">₹1500</div>
+      <div class="cube" onclick="setVal('spoolPrice',2000)">₹2000</div>
+      <span class="extra-cubes" id="extra_spoolPrice">
+        <div class="cube" onclick="setVal('spoolPrice',2500)">₹2500</div>
+        <div class="cube" onclick="setVal('spoolPrice',3000)">₹3000</div>
+        <div class="cube" onclick="setVal('spoolPrice',4000)">₹4000</div>
+        <div class="cube" onclick="setVal('spoolPrice',5000)">₹5000</div>
+      </span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">₹100</span>
+      <input type="range" id="s_spoolPrice" min="100" max="5000" step="50" value="1000" oninput="syncInput('spoolPrice');calc()">
+      <span class="slider-num">₹5000</span>
+    </div>
+  </div>
+
+  <!-- RUNNING TIME -->
+  <div class="sec">⏱️ Running Time</div>
+  <div class="row">
+    <div class="row-head">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="row-label">Print Time</span>
+        <button class="more-btn" onclick="toggleMore('printTime',this)">+ more</button>
+      </span>
+      <div class="row-val-wrap"><input class="val-input" id="v_printTime" type="number" inputmode="decimal" value="4" step="0.5" oninput="syncSlider('printTime');calc()"><span class="val-unit">hrs</span></div>
+    </div>
+    <div class="cube-wrap" id="cubes_printTime">
+      <div class="cube" onclick="setVal('printTime',1)">1h</div>
+      <div class="cube" onclick="setVal('printTime',2)">2h</div>
+      <div class="cube active" onclick="setVal('printTime',4)">4h</div>
+      <div class="cube" onclick="setVal('printTime',6)">6h</div>
+      <div class="cube" onclick="setVal('printTime',8)">8h</div>
+      <div class="cube" onclick="setVal('printTime',12)">12h</div>
+      <span class="extra-cubes" id="extra_printTime">
+        <div class="cube" onclick="setVal('printTime',16)">16h</div>
+        <div class="cube" onclick="setVal('printTime',20)">20h</div>
+        <div class="cube" onclick="setVal('printTime',24)">24h</div>
+        <div class="cube" onclick="setVal('printTime',36)">36h</div>
+        <div class="cube" onclick="setVal('printTime',48)">48h</div>
+      </span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">0.5h</span>
+      <input type="range" id="s_printTime" min="0.5" max="48" step="0.5" value="4" oninput="syncInput('printTime');calc()">
+      <span class="slider-num">48h</span>
+    </div>
+  </div>
+
+  <!-- LABOUR -->
+  <div class="sec">👷 Labour</div>
+  <div class="row">
+    <div class="row-head">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="row-label">Labour Rate</span>
+        <button class="more-btn" onclick="toggleMore('labourRate',this)">+ more</button>
+      </span>
+      <div class="row-val-wrap"><span class="sym">₹</span><input class="val-input" id="v_labourRate" type="number" inputmode="decimal" value="50" oninput="clampLabour();syncSlider('labourRate');calc()"><span class="val-unit">/hr</span></div>
+    </div>
+    <div class="cube-wrap" id="cubes_labourRate">
+      <div class="cube active" onclick="setVal('labourRate',50)">₹50</div>
+      <div class="cube" onclick="setVal('labourRate',75)">₹75</div>
+      <div class="cube" onclick="setVal('labourRate',100)">₹100</div>
+      <div class="cube" onclick="setVal('labourRate',150)">₹150</div>
+      <div class="cube" onclick="setVal('labourRate',200)">₹200</div>
+      <span class="extra-cubes" id="extra_labourRate">
+        <div class="cube" onclick="setVal('labourRate',250)">₹250</div>
+        <div class="cube" onclick="setVal('labourRate',300)">₹300</div>
+        <div class="cube" onclick="setVal('labourRate',400)">₹400</div>
+        <div class="cube" onclick="setVal('labourRate',500)">₹500</div>
+      </span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">₹25</span>
+      <input type="range" id="s_labourRate" min="25" max="500" step="5" value="50" oninput="syncInput('labourRate');calc()">
+      <span class="slider-num">₹500</span>
+    </div>
+    <div style="font-size:10px;color:#444;margin-top:4px;">Minimum ₹25/hr</div>
+  </div>
+
+  <!-- COST SUMMARY TABLE -->
+  <div class="sec">📊 Cost Summary</div>
+  <div class="summary-table">
+    <div class="st-row"><span class="st-label">Material</span><span class="st-val white" id="r_material">₹100</span></div>
+    <div class="st-row"><span class="st-label">Electricity</span><span class="st-val white" id="r_elec">₹4</span></div>
+    <div class="st-row"><span class="st-label">Machine Wear</span><span class="st-val white" id="r_machine">₹70</span></div>
+    <div class="st-row"><span class="st-label">Buffer (15%)</span><span class="st-val white" id="r_buffer">₹26</span></div>
+    <div class="st-row highlight"><span class="st-label" style="color:#64b5f6;font-weight:700;">Raw Cost</span><span class="st-val blue" id="r_raw">₹200</span></div>
+    <div class="st-row"><span class="st-label">Labour</span><span class="st-val white" id="r_labour">₹200</span></div>
+    <div class="st-row highlight"><span class="st-label" style="color:#66bb6a;font-weight:700;">Product Cost</span><span class="st-val green" id="r_productcost">₹400</span></div>
+  </div>
+
+  <!-- HAND WORK -->
+  <div class="sec">🎨 Hand Work</div>
+  <div class="row">
+    <div class="row-head">
+      <span style="display:flex;align-items:center;gap:6px;">
+        <span class="row-label">Hand Work</span>
+        <button class="more-btn" onclick="toggleMore('handwork',this)">+ more</button>
+      </span>
+      <div class="row-val-wrap"><span class="sym">₹</span><input class="val-input" id="v_handwork" type="number" inputmode="decimal" value="0" oninput="syncSlider('handwork');calc()"></div>
+    </div>
+    <div class="cube-wrap" id="cubes_handwork">
+      <div class="cube active" onclick="setVal('handwork',0)">₹0</div>
+      <div class="cube" onclick="setVal('handwork',50)">₹50</div>
+      <div class="cube" onclick="setVal('handwork',100)">₹100</div>
+      <div class="cube" onclick="setVal('handwork',200)">₹200</div>
+      <div class="cube" onclick="setVal('handwork',300)">₹300</div>
+      <div class="cube" onclick="setVal('handwork',500)">₹500</div>
+      <span class="extra-cubes" id="extra_handwork">
+        <div class="cube" onclick="setVal('handwork',700)">₹700</div>
+        <div class="cube" onclick="setVal('handwork',1000)">₹1000</div>
+        <div class="cube" onclick="setVal('handwork',1500)">₹1500</div>
+        <div class="cube" onclick="setVal('handwork',2000)">₹2000</div>
+      </span>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">₹0</span>
+      <input type="range" id="s_handwork" min="0" max="2000" step="10" value="0" oninput="syncInput('handwork');calc()">
+      <span class="slider-num">₹2000</span>
+    </div>
+    <div style="font-size:10px;color:#444;margin-top:5px;">Painting · Sanding · Modeling · Assembly · Finishing</div>
+  </div>
+
+  <!-- PROFIT MARGIN -->
+  <div class="margin-box" style="margin-top:10px;">
+    <div class="margin-title">💹 Profit Margin</div>
+    <div class="margin-big">
+      <label>Margin</label>
+      <div style="display:flex;align-items:baseline;gap:4px;">
+        <input type="number" class="margin-input" id="marginInput" inputmode="decimal" value="100" min="0" max="5000" oninput="syncMarginFromInput()">
+        <span class="pct">%</span>
+      </div>
+    </div>
+    <div class="cube-wrap" id="mchips">
+      <div class="cube" onclick="setMargin(10)">10%</div>
+      <div class="cube" onclick="setMargin(25)">25%</div>
+      <div class="cube" onclick="setMargin(50)">50%</div>
+      <div class="cube" onclick="setMargin(75)">75%</div>
+      <div class="cube active" onclick="setMargin(100)">100%</div>
+      <div class="cube" onclick="setMargin(150)">150%</div>
+      <div class="cube" onclick="setMargin(200)">200%</div>
+      <div class="cube" onclick="setMargin(300)">300%</div>
+      <div class="cube" onclick="setMargin(500)">500%</div>
+    </div>
+    <div class="slider-row" style="margin-top:8px;margin-bottom:12px;">
+      <span class="slider-num">0%</span>
+      <input type="range" id="marginSlider" min="0" max="500" value="100" oninput="syncMarginFromSlider()">
+      <span class="slider-num">500%</span>
+    </div>
+    <div class="summary-table">
+      <div class="st-row"><span class="st-label">Product Cost</span><span class="st-val white" id="pm_productcost">₹400</span></div>
+      <div class="st-row"><span class="st-label">Hand Work</span><span class="st-val white" id="pm_handwork">₹0</span></div>
+      <div class="st-row"><span class="st-label">Your Profit</span><span class="st-val green" id="pm_profit">₹400</span></div>
+      <div class="st-row highlight"><span class="st-label" style="color:#ce93d8;font-weight:700;">🤝 Hand Price</span><span class="st-val purple" id="r_handprice">₹800</span></div>
+    </div>
+  </div>
+
+  <!-- PACKAGING & SHIPPING -->
+  <div class="sec">📦 Packaging & Shipping</div>
+  <div class="row">
+    <div class="row-head">
+      <span class="row-label">Packaging</span>
+      <div class="row-val-wrap"><span class="sym">₹</span><input class="val-input" id="v_packaging" type="number" inputmode="decimal" value="20" oninput="syncSlider('packaging');calc()"></div>
+    </div>
+    <div class="cube-wrap" id="cubes_packaging">
+      <div class="cube" onclick="setVal('packaging',10)">₹10</div>
+      <div class="cube active" onclick="setVal('packaging',20)">₹20</div>
+      <div class="cube" onclick="setVal('packaging',30)">₹30</div>
+      <div class="cube" onclick="setVal('packaging',50)">₹50</div>
+      <div class="cube" onclick="setVal('packaging',70)">₹70</div>
+      <div class="cube" onclick="setVal('packaging',100)">₹100</div>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">₹0</span>
+      <input type="range" id="s_packaging" min="0" max="200" step="5" value="20" oninput="syncInput('packaging');calc()">
+      <span class="slider-num">₹200</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="row-head">
+      <span class="row-label">Shipping</span>
+      <div class="row-val-wrap"><span class="sym">₹</span><input class="val-input" id="v_shipping" type="number" inputmode="decimal" value="60" oninput="syncSlider('shipping');calc()"></div>
+    </div>
+    <div class="cube-wrap" id="cubes_shipping">
+      <div class="cube" onclick="setVal('shipping',40)">₹40</div>
+      <div class="cube active" onclick="setVal('shipping',60)">₹60</div>
+      <div class="cube" onclick="setVal('shipping',80)">₹80</div>
+      <div class="cube" onclick="setVal('shipping',100)">₹100</div>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">₹0</span>
+      <input type="range" id="s_shipping" min="0" max="500" step="5" value="60" oninput="syncInput('shipping');calc()">
+      <span class="slider-num">₹500</span>
+    </div>
+  </div>
+
+  <div class="row">
+    <div class="row-head">
+      <span class="row-label">Labelling</span>
+      <div class="row-val-wrap"><span class="sym">₹</span><input class="val-input" id="v_labelling" type="number" inputmode="decimal" value="10" oninput="syncSlider('labelling');calc()"></div>
+    </div>
+    <div class="cube-wrap" id="cubes_labelling">
+      <div class="cube" onclick="setVal('labelling',5)">₹5</div>
+      <div class="cube active" onclick="setVal('labelling',10)">₹10</div>
+      <div class="cube" onclick="setVal('labelling',20)">₹20</div>
+      <div class="cube" onclick="setVal('labelling',30)">₹30</div>
+    </div>
+    <div class="slider-row">
+      <span class="slider-num">₹0</span>
+      <input type="range" id="s_labelling" min="0" max="100" step="5" value="10" oninput="syncInput('labelling');calc()">
+      <span class="slider-num">₹100</span>
+    </div>
+  </div>
+
+  <!-- FINAL -->
+  <div class="sum-box orange" style="margin-top:10px;">
+    <div>
+      <div class="sb-label orange">🏷️ Final Sell Price</div>
+      <div class="sb-sub">Hand Price + Delivery &amp; Packaging</div>
+    </div>
+    <div class="sb-val orange" id="r_sellprice">₹890</div>
+  </div>
+
+  <div class="sell-grid">
+    <div class="sell-box"><div class="sbl">Total Cost</div><div class="sbv b" id="s_totalcost">₹490</div></div>
+    <div class="sell-box hl"><div class="sbl">Sell Price</div><div class="sbv" id="s_sell">₹890</div></div>
+    <div class="sell-box"><div class="sbl">Profit ₹</div><div class="sbv g" id="s_profit">₹400</div></div>
+    <div class="sell-box"><div class="sbl">Margin</div><div class="sbv b" id="s_pct">100%</div></div>
+  </div>
+
+</div>
+
+<!-- FLOATING BAR -->
+<div class="float-bar">
+  <div class="float-item">
+    <div class="float-label">Raw Cost</div>
+    <div class="float-val blue" id="f_raw">₹200</div>
+  </div>
+  <div class="float-divider"></div>
+  <div class="float-item">
+    <div class="float-label">Product Cost</div>
+    <div class="float-val green" id="f_product">₹400</div>
+  </div>
+  <div class="float-divider"></div>
+  <div class="float-item">
+    <div class="float-label">Hand Price</div>
+    <div class="float-val purple" id="f_hand">₹800</div>
+  </div>
+</div>
+
+<script>
+function gv(id){return parseFloat(document.getElementById(id).value)||0;}
+function fmt(n){return '₹'+Math.round(n);}
+
+function clampLabour(){
+  const v=document.getElementById('v_labourRate');
+  if(parseFloat(v.value)<25)v.value=25;
+}
+
+function toggleMore(name, btn){
+  const el=document.getElementById('extra_'+name);
+  if(!el)return;
+  const open=el.classList.toggle('open');
+  btn.textContent=open?'− less':'+ more';
+}
+
+function syncInput(name){
+  const s=document.getElementById('s_'+name),v=document.getElementById('v_'+name);
+  if(s&&v)v.value=s.value;
+  highlightCube(name,parseFloat(s.value));
+}
+function syncSlider(name){
+  const s=document.getElementById('s_'+name),v=document.getElementById('v_'+name);
+  if(s&&v)s.value=v.value;
+  highlightCube(name,parseFloat(v.value));
+}
+function setVal(name,val){
+  const v=document.getElementById('v_'+name),s=document.getElementById('s_'+name);
+  if(name==='labourRate'&&val<25)val=25;
+  if(v)v.value=val;
+  if(s)s.value=val;
+  highlightCube(name,val);calc();
+}
+function highlightCube(name,val){
+  const wrap=document.getElementById('cubes_'+name);
+  if(!wrap)return;
+  wrap.querySelectorAll('.cube').forEach(c=>{
+    const raw=c.textContent.replace(/[₹gh%r]/g,'').trim();
+    c.classList.toggle('active',parseFloat(raw)===parseFloat(val));
+  });
+}
+
+function calc(){
+  const grams      =gv('v_grams');
+  const spoolPrice =gv('v_spoolPrice');
+  const printTime  =gv('v_printTime');
+  let   labourRate =gv('v_labourRate');
+  if(labourRate<25){labourRate=25;document.getElementById('v_labourRate').value=25;document.getElementById('s_labourRate').value=25;}
+  const handwork   =gv('v_handwork');
+  const packaging  =gv('v_packaging');
+  const shipping   =gv('v_shipping');
+  const labelling  =gv('v_labelling');
+  const watt       =gv('d_watt');
+  const elecRate   =gv('d_elecRate');
+  const bufferPct  =gv('d_buffer');
+
+  const material   =(grams/1000)*spoolPrice;
+  const elec       =(watt/1000)*printTime*elecRate;
+  const machine    =(material/7.5)+(printTime*16);
+  const preBuffer  =material+elec+machine;
+  const buffer     =preBuffer*(bufferPct/100);
+  const rawCost    =preBuffer+buffer;
+  const labour     =Math.max(printTime*labourRate,25);
+  const productCost=rawCost+labour;
+  const delivery   =packaging+shipping+labelling;
+  const margin     =parseFloat(document.getElementById('marginInput').value)||0;
+  const handPrice  =(productCost+handwork)*(1+margin/100);
+  const finalSell  =handPrice+delivery;
+  const totalCost  =productCost+handwork+delivery;
+  const profit     =handPrice-(productCost+handwork);
+
+  document.getElementById('r_material').textContent   =fmt(material);
+  document.getElementById('r_elec').textContent       =fmt(elec);
+  document.getElementById('r_machine').textContent    =fmt(machine);
+  document.getElementById('r_buffer').textContent     =fmt(buffer);
+  document.getElementById('r_raw').textContent        =fmt(rawCost);
+  document.getElementById('r_labour').textContent     =fmt(labour);
+  document.getElementById('r_productcost').textContent=fmt(productCost);
+  document.getElementById('pm_productcost').textContent=fmt(productCost);
+  document.getElementById('pm_handwork').textContent  =fmt(handwork);
+  document.getElementById('pm_profit').textContent    =fmt(profit);
+  document.getElementById('r_handprice').textContent  =fmt(handPrice);
+  document.getElementById('r_sellprice').textContent  =fmt(finalSell);
+  document.getElementById('s_totalcost').textContent  =fmt(totalCost);
+  document.getElementById('s_sell').textContent       =fmt(finalSell);
+  document.getElementById('s_profit').textContent     =fmt(profit);
+  document.getElementById('s_pct').textContent        =Math.round(margin)+'%';
+
+  // Floating bar
+  document.getElementById('f_raw').textContent     =fmt(rawCost);
+  document.getElementById('f_product').textContent =fmt(productCost);
+  document.getElementById('f_hand').textContent    =fmt(handPrice);
+}
+
+function syncMarginFromSlider(){
+  document.getElementById('marginInput').value=document.getElementById('marginSlider').value;
+  updateMarginCubes();calc();
+}
+function syncMarginFromInput(){
+  document.getElementById('marginSlider').value=Math.min(parseFloat(document.getElementById('marginInput').value)||0,500);
+  updateMarginCubes();calc();
+}
+function setMargin(val){
+  document.getElementById('marginInput').value=val;
+  document.getElementById('marginSlider').value=Math.min(val,500);
+  updateMarginCubes();calc();
+}
+function updateMarginCubes(){
+  const cur=parseFloat(document.getElementById('marginInput').value)||0;
+  document.querySelectorAll('#mchips .cube').forEach(c=>{
+    c.classList.toggle('active',parseInt(c.textContent)===cur);
+  });
+}
+function openDrawer(){document.getElementById('drawer').classList.add('open');document.getElementById('overlay').classList.add('open');}
+function closeDrawer(){document.getElementById('drawer').classList.remove('open');document.getElementById('overlay').classList.remove('open');}
+calc();
+</script>
+</body>
+</html>
